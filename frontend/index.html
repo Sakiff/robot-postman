@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172c26">
+  <title>Robot poçtalyon — çatdırılma planlayıcısı</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/" aria-label="Robot poçtalyon ana səhifə"><span class="brand-icon" aria-hidden="true"></span>Robot poçtalyon</a>
+      <nav aria-label="Əsas naviqasiya"><a href="#plan">Planla</a><a href="#history">Sifarişlər</a><a href="#guide">İstifadəçi hekayələri</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" id="plan">
+      <h1>Robot ünvana çata bilər?</h1>
+      <p>Haradan hara gedəcəyini və batareyada nə qədər enerji qaldığını seç. Proqram yolu və lazım olan doldurma dayanacağını göstərəcək.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="map-panel" aria-labelledby="map-title">
+        <div class="map-top">
+          <div><h2 id="map-title">Çatdırılma xəritəsi</h2><p id="map-caption">Oxlar istiqaməti, rəqəmlər enerji xərcini göstərir. Qırıq xətli yollara tam batareya da çatmır.</p></div>
+          <span class="map-key"><i aria-hidden="true"></i> Doldurma məntəqəsi</span>
+        </div>
+        <div class="map-stage">
+          <canvas id="map-canvas" aria-hidden="true"></canvas>
+          <div id="robot-marker" class="robot-marker" aria-hidden="true" hidden>
+            <span class="robot-body"><span class="robot-eyes"></span></span>
+          </div>
+        </div>
+        <div class="trip-bar" id="trip-bar" hidden>
+          <p id="trip-status" role="status" aria-atomic="true"></p>
+          <button id="replay-trip" type="button" hidden>Təkrar göstər</button>
+        </div>
+        <p id="map-status" role="status">Xəritə yüklənir…</p>
+        <details class="map-details">
+          <summary>Məntəqələr və yol xərcləri</summary>
+          <div id="map-data"></div>
+        </details>
+      </section>
+
+      <section class="order-panel" aria-labelledby="order-title">
+        <h2 id="order-title">Yeni sifariş</h2>
+        <p>Robotun hazırkı yerini və məktubun ünvanını seç.</p>
+        <form id="order-form" novalidate>
+          <div class="form-pair">
+            <label>Haradan<select id="start" required disabled><option value="">Yüklənir…</option></select></label>
+            <label>Haraya<select id="end" required disabled><option value="">Yüklənir…</option></select></label>
+          </div>
+          <label for="energy">Batareyada qalan enerji</label>
+          <div class="energy-control"><input id="energy" type="number" inputmode="numeric" min="0" max="20" step="1" value="10" required aria-describedby="energy-hint energy-error"><span> / 20 vahid</span></div>
+          <p id="energy-error" class="field-error" role="alert" hidden></p>
+          <div class="battery-meter" id="battery-meter" aria-hidden="true"></div>
+          <p class="hint" id="energy-hint">Tam batareya 20 vahiddir.</p>
+          <fieldset id="presets" disabled>
+            <legend>Hazır sınaqlar</legend>
+            <div class="presets">
+              <button type="button" data-energy="20" aria-pressed="false">Tam batareya · 20</button>
+              <button type="button" data-energy="10" aria-pressed="true">Dolduraraq · 10</button>
+              <button type="button" data-energy="7" aria-pressed="false">Yol yoxdur · 7</button>
+            </div>
+          </fieldset>
+          <button class="primary" type="submit" id="create" disabled>Çatdırılmanı başlat</button>
+          <p class="feedback" id="order-error" role="alert" hidden></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="result-panel" id="result" aria-labelledby="result-title">
+      <div class="section-head"><h2 id="result-title">Marşrut nəticəsi</h2><span id="order-number" class="order-number"></span></div>
+      <p id="result-status" role="status">Sifariş yaratdıqdan sonra yol və hər dayanacaqda qalan enerji burada görünəcək.</p>
+      <div id="result-content"></div>
+      <form id="preview-form" class="preview" novalidate hidden>
+        <label>Başqa enerji ilə yoxla
+          <input id="preview-energy" type="number" inputmode="numeric" min="0" max="20" step="1" required aria-describedby="preview-error">
+        </label>
+        <button type="submit">Yenidən hesabla</button>
+        <small>Sınaq əvvəlki sifarişi dəyişmir.</small>
+      </form>
+      <p id="preview-error" class="field-error" role="alert" hidden></p>
+    </section>
+
+    <section class="history" id="history" aria-labelledby="history-title">
+      <div class="section-head"><h2 id="history-title">Sifariş tarixçəsi</h2></div>
+      <form id="lookup-form" class="lookup" novalidate>
+        <label>Sifariş nömrəsi<input id="lookup-id" type="number" inputmode="numeric" min="1" step="1" required placeholder="Məsələn, 3" aria-describedby="lookup-error"></label>
+        <button type="submit">Sifarişi tap</button>
+      </form>
+      <p id="lookup-error" class="field-error" role="alert" hidden></p>
+      <p class="feedback" id="history-status" role="status">Tarixçə yüklənir…</p>
+      <ul id="history-list"></ul>
+    </section>
+
+    <details class="guide" id="guide" open>
+      <summary>İstifadəçi hekayələri</summary>
+      <ol class="story-list">
+        <li>
+          <p class="story-text">İstifadəçi kimi, robotun birbaşa yolla ünvana çata biləcəyini öyrənmək istəyirəm ki, onu nə vaxt yola sala biləcəyimi bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>B → C yolu 15 vahid tələb edir. Robotda 15 vahid varsa, C-yə birbaşa 0 vahidlə çatır. A ilə B arasındakı birbaşa yol isə hər iki istiqamətdə 22 vahid tələb edir.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, birbaşa yola enerji çatmayanda robotun harada batareyanı doldura biləcəyini görmək istəyirəm ki, çatdırılma üçün başqa yol tapa bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>A-dan B-yə gedəndə robot D-də, B-dən A-ya qayıdanda C-də batareyanı doldura bilər. Hər iki istiqamətdə 20 vahidlik tam batareya ilə də birbaşa getmək olmur.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, robotun yerini, çatdırılma ünvanını və qalan enerjisini yazıb sifariş yaratmaq istəyirəm ki, nəticəni sonradan öz nömrəsi ilə tapa bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>Xəritədə olan başlanğıc və ünvanı seçib 0–20 arası tam enerji dəyəri yazanda proqram sifarişi saxlayır və ona nömrə verir. Yol tapılmasa da, cəhdin nəticəsi həmin nömrə ilə saxlanılır.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, sifariş yaratmazdan əvvəl xəritədəki məntəqələri, onları birləşdirən yolları və hər yolun enerji xərcini görmək istəyirəm ki, robotun başlanğıc nöqtəsini və çatdırılma ünvanını seçə bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>Xəritədə gedən və qayıdan yolların xərci ayrıca görünür. Məsələn, B → C üçün 15, C → B üçün 21 vahid lazımdır. C və D-də batareyanı doldurmaq olur.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, robotun hər dayanacağa neçə vahidlə çatdığını və oradan neçə vahidlə çıxdığını görmək istəyirəm ki, batareyanı harada və niyə doldurduğunu başa düşüm.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>10 vahidlə A → D → B yolunu seçəndə robot D-yə 2 vahidlə çatır və doldurduqdan sonra D-dən 20 vahidlə çıxır. B-yə çatanda 2 vahid qalır.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, sifarişimi nömrəsi ilə açmaq istəyirəm ki, əvvəllər hesabladığım yolu təkrar sifariş yaratmadan görə bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>Sifariş nömrəsini yazanda əvvəlki enerji və saxlanmış nəticə görünür. Nömrə mövcud deyilsə, «Sifariş tapılmadı» mesajı çıxır.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, əvvəlki sifarişlərimi siyahıda görmək istəyirəm ki, nömrəsini unutduğum sifarişi tapa bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>Son verilən sifariş siyahının yuxarısında görünür. Hər sifarişdə nömrə, başlanğıc, ünvan və yolun tapılıb-tapılmadığı göstərilir.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, eyni çatdırılmanı başqa enerji ilə yoxlamaq istəyirəm ki, batareya azalsa, robotun yenə ünvana çata bilib-bilməyəcəyini öyrənim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>10 vahidlə saxlanmış A → B sifarişini 7 vahidlə sınayanda yol tapılmır. Sifarişi yenidən açanda əvvəlki 10 vahidlik nəticə görünür.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, çatdırılmanı başladanda robotun xəritədə hərəkətini izləmək istəyirəm ki, hansı yoldan getdiyini və harada batareyanı doldurduğunu görə bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>10 vahidlə başlayanda robot xəritədə A-dan D-yə gedir, D-də doldurmaq üçün dayanır və sonra B-yə çatır. «Təkrar göstər» düyməsi həmin gedişi yenidən oynadır.</p>
+        </li>
+        <li>
+          <p class="story-text">İstifadəçi kimi, enerjini səhv yazanda xətanı elə həmin sahənin altında görmək istəyirəm ki, nəyi düzəltməli olduğumu dərhal bilim.</p>
+          <p class="story-outcome"><strong>Gözlənilən nəticə</strong>21 vahid yazanda sahənin altında 0–20 arasında tam ədəd yazmaq lazım olduğu görünür. Sifariş yaranmır. Dəyəri düzəldəndə mesaj təmizlənir.</p>
+        </li>
+      </ol>
+    </details>
+  </main>
+  <footer class="shell"><a href="/docs">API sənədləri</a></footer>
+</body>
+</html>
