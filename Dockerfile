@@ -21,4 +21,4 @@ CMD ["sh", "-ec", "alembic upgrade head && python -m pytest --cov=app"]
 FROM base AS runtime
 USER robot
 EXPOSE 8000
-CMD ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:api --host 0.0.0.0 --port 8000 --no-access-log"]
+CMD ["sh", "-ec", "if [ -n \"$DATABASE_URL\" ]; then alembic upgrade head; fi; exec uvicorn app.main:api --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
